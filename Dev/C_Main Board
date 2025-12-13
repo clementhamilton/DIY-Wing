@@ -1,0 +1,207 @@
+#include <Arduino.h>
+#include <Keyboard.h>
+#include <usbMIDI.h>
+
+/* ============================
+   CONFIG
+   ============================ */
+
+#define ROWS 8
+#define COLS 14
+
+const uint8_t colPins[COLS] = {
+  2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+};
+
+const uint8_t rowPins[ROWS] = {
+  16, 17, 18, 19, 20, 21, 22, 23
+};
+
+/* UART to MIDI board */
+#define UART_RX 7
+#define UART_TX 8
+
+/* Status LEDs */
+#define LED_RIGHT 24
+#define LED_LEFT  25
+
+#define NO_KEY 0
+#define MIDI_CH 1   // MIDI Channel 1
+
+/* ============================
+   HID KEYMAP (cols 1–4 only - 1 is 1st)
+   ============================ */
+
+const uint16_t hidKeymap[ROWS][4] = {
+  /* Row 1 */ { KEY_Q, KEY_W, KEY_E, KEY_R },
+  /* Row 2 */ { KEY_A, KEY_S, KEY_D, KEY_F },
+  /* Row 3 */ { KEY_Z, KEY_X, KEY_C, KEY_V },
+  /* Row 4 */ { KEY_1, KEY_2, KEY_3, KEY_4 },
+  /* Row 5 */ { KEY_5, KEY_6, KEY_7, KEY_8 },
+  /* Row 6 */ { KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL },
+  /* Row 7 */ { KEY_LEFT_SHIFT, KEY_LEFT_CTRL, KEY_LEFT_ALT, KEY_SPACE },
+  /* Row 8 */ { KEY_ESC, KEY_TAB, KEY_ENTER, KEY_BACKSPACE }
+};
+
+/* ============================
+   STATE
+   ============================ */
+
+bool keyState[ROWS][COLS] = {0};
+bool lastKeyState[ROWS][COLS] = {0}; // State from the previous scan
+unsigned long lastDebounceTime = 0;
+
+/* ============================
+   EXECUTE CC CALCULATION
+   ============================ */
+
+bool isExecuteKey(uint8_t row, uint8_t col) {
+  // Check columns 4 through 13 (inclusive)
+  if (col < 4 || col > 13) {
+    return false;
+  }
+
+  // Check if the key is on one of the designated rows: 0, 6, or 7
+  return (row == 0 || row == 6 || row == 7);
+}
+
+// Maps the 30 execute keys to unique MIDI CC numbers, starting at CC 1.
+uint8_t executeCC(uint8_t row, uint8_t col) {
+  uint8_t index = col - 4; // 0–9
+
+  // Base CC number for the first key in the group (Row 7, Col 4)
+  const uint8_t BASE_CC = 1;
+
+  // Each row block represents 10 CC numbers.
+  if (row == 7) {
+    // Row 7 maps to CC 1–10
+    return BASE_CC + index;
+
+  } else if (row == 6) {
+    // Row 6 maps to CC 11–20
+    return BASE_CC + 10 + index;
+
+  } else if (row == 0) {
+    // Row 0 maps to CC 21–30
+    return BASE_CC + 20 + index;
+  }
+
+  return 0; // Should not be reached
+}
+
+/* ============================
+   SETUP
+   ============================ */
+
+void setup() {
+
+    // Set the Teensy's USB mode (must be done in Arduino IDE/Teensy Loader)
+  usbMIDI.setProductString("Command Wing");
+
+    // Initialize HID Interfaces
+  Keyboard.begin();
+
+    // Initialize LEDs
+  pinMode(LED_RIGHT, OUTPUT);
+  pinMode(LED_LEFT, OUTPUT);
+
+  digitalWrite(LED_RIGHT, HIGH); // Initial ON state
+  digitalWrite(LED_LEFT, LOW);
+
+    // Initialize Columns (Output, driven HIGH initially)
+  for (uint8_t c = 0; c < COLS; c++) {
+    pinMode(colPins[c], OUTPUT);
+    digitalWrite(colPins[c], HIGH);
+  }
+    // Initialize Rows (Input with Internal Pull-up)
+  for (uint8_t r = 0; r < ROWS; r++) {
+    pinMode(rowPins[r], INPUT_PULLUP);
+  }
+}
+
+/* ============================
+   EXECUTE CC CALCULATION
+   ============================ */
+
+/* bool isExecuteKey(uint8_t row, uint8_t col) {
+  return (col >= 4 && col <= 13) &&
+         (row == 0 || row == 6 || row == 7);
+}
+
+uint8_t executeCC(uint8_t row, uint8_t col) {
+  uint8_t index = col - 4; // 0–9
+
+  if (row == 6) return 1 */
+
+void loop() {
+  // 1. Debounce check
+  if ((millis() - lastDebounceTime) < DEBOUNCE_DELAY) {
+    return;
+  }
+  lastDebounceTime = millis();
+
+  /* ----------------------
+     1. MATRIX SCANNING
+     ---------------------- */
+
+  // Drive each column LOW one by one to check for presses on the rows
+  for (uint8_t c = 0; c < COLS; c++) {
+    // Drive the current column LOW
+    digitalWrite(colPins[c], LOW);
+
+    // Read all rows for the current column
+    for (uint8_t r = 0; r < ROWS; r++) {
+      // Key is pressed if input is LOW (Active Low logic with pull-ups)
+      keyState[r][c] = (digitalRead(rowPins[r]) == LOW);
+    }
+
+    // Drive the column back HIGH (turn off scan)
+    digitalWrite(colPins[c], HIGH);
+  }
+
+  /* ----------------------
+     2. PROCESS STATE CHANGES
+     ---------------------- */
+
+  for (uint8_t r = 0; r < ROWS; r++) {
+    for (uint8_t c = 0; c < COLS; c++) {
+      bool isPressed = keyState[r][c];
+      bool wasPressed = lastKeyState[r][c];
+
+      // Only act if the state has genuinely changed (debounced state)
+      if (isPressed != wasPressed) {
+
+        // A. Handle HID Keys (Columns 0–3)
+        if (c < 4) {
+          uint16_t hidCode = hidKeymap[r][c];
+
+          if (isPressed) {
+            Keyboard.press(hidCode);
+          } else {
+            Keyboard.release(hidCode);
+          }
+          // Use LED_LEFT for HID activity feedback
+          digitalWrite(LED_LEFT, isPressed ? HIGH : LOW);
+
+        // B. Handle MIDI CC Execute Keys (Columns 4–13, Rows 0, 6, 7)
+        } else if (isExecuteKey(r, c)) {
+          uint8_t ccNumber = executeCC(r, c);
+          // 127 for press (ON), 0 for release (OFF) - standard for button CCs
+          uint8_t ccValue = isPressed ? 127 : 0; 
+
+          usbMIDI.sendControlChange(ccNumber, ccValue, MIDI_CH);
+          // Use LED_RIGHT for MIDI CC activity feedback
+          digitalWrite(LED_RIGHT, isPressed ? HIGH : LOW); 
+
+          // C. (TODO: Add logic for the remaining 70 keys here if needed)
+        }
+      }
+
+      // Update the last state for the next loop iteration
+      lastKeyState[r][c] = isPressed;
+    }
+  }
+
+  // Process incoming USB MIDI messages (important even if you only send messages)
+  usbMIDI.read();
+}
