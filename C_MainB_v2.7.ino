@@ -133,6 +133,7 @@ void pressHID(uint8_t row, uint8_t col) {
   }
 }
 
+
 void releaseHID(uint8_t row, uint8_t col) {
   HidKey k = hidKeymap[row][col];
   if (k.type == KT_NONE) return;
