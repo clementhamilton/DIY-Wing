@@ -1,0 +1,12 @@
+// Main Board Pinout (ChatGPT)
+
+| Function       | Pins           |
+| -------------- | -------------- |
+| Matrix Columns | 2–15 (14 pins) |
+| Matrix Rows    | 16–23 (8 pins) |
+| UART RX        | 7              |
+| UART TX        | 8              |
+| Status LED R   | 24             |
+| Status LED L   | 25             |
+
+
