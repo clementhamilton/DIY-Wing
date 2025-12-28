@@ -52,6 +52,11 @@
 | R6  | 22                                      |
 | R7  | 23                                      |
 | R8  | 24 |
+---
+## Diodes (1x/switch)
+* From spare pin on the switch to Row Bus
+
+<img width="248" height="369" alt="Screenshot 2025-12-28 at 12 42 10" src="https://github.com/user-attachments/assets/54df6bb8-ed59-410b-90ba-e56d33af53f7" />
 
 ---
 
