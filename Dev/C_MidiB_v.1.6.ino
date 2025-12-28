@@ -3,7 +3,7 @@
 // Teensy 4.1 — MIDI + LED Controller (FastLED RGB-safe)
 // ============================================================
 
-#include <Arduino.h>
+#include <Arduino.h>so
 #include <Encoder.h>
 #include <FastLED.h>
 

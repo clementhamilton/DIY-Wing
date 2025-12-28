@@ -33,7 +33,7 @@
 #define LED_STATUS 13   // onboard LED
 
 // ---------- LED STRIP ----------
-#define LED_PIN 32
+#define LED_PIN 40
 #define NUM_LEDS 84
 #define LED_TYPE SK6812
 #define COLOR_ORDER GRB
