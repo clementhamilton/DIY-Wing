@@ -1,5 +1,5 @@
 
-# ✅ Teensy 4.0 — ** Wiring Table**
+# ✅ Teensy 4.0 — Wiring Table
 
 ### 📌 Role: **Buttons / Encoders / Matrix + UART to 4.1**
 
@@ -76,7 +76,7 @@
 
 ---
 
-# ✅ Teensy 4.1 — **Wiring Table**
+# ✅ Teensy 4.1 — Wiring Table
 
 ### 📌 Role: **MIDI / Faders / Encoders / LED strip + UART from 4.0**
 
@@ -209,6 +209,58 @@ Appears as:
 | Encoder PUSH | 4, 7, 10, 24, 27, 30, 35, 38                     |
 | LED strip    | 32                                               |
 | Status LED   | 13                                               |
+
+---
+
+
+---
+
+### ✅ Adafruit USB-C Breakout Board - USB Hub
+
+| Component            | 5V                          | Data−                       | Data+                       | GND                          |
+| -------------------- | --------------------------- | --------------------------- | --------------------------- | ---------------------------- |
+| **USB-C Breakout**   | 5V → Ribbon4 → USB Hub (IN) | D− → Ribbon4 → USB Hub (IN) | D+ → Ribbon4 → USB Hub (IN) | GND → Ribbon4 → USB Hub (IN) |
+| **Ribbon4**          | 5V (pass-through)           | D− (pass-through)           | D+ (pass-through)           | GND (pass-through)           |
+| **USB Hub (IN)**     | 5V input from USB-C         | D− from Ribbon4             | D+ from Ribbon4             | **Star GND point**           |
+| **Capacitor 100 µF** | **+ leg → 5V**              | —                           | —                           | **− leg → GND**              |
+| **Capacitor 100 nF** | Lead → 5V                   | —                           | —                           | Lead → GND                   |
+
+---
+
+
+## ✅ Teensy 4.0 — Micro-USB Device Path
+
+| Component                  | 5V                                | Data−                             | Data+                             | GND                                |
+| -------------------------- | --------------------------------- | --------------------------------- | --------------------------------- | ---------------------------------- |
+| **USB Device1 (Hub Port)** | 5V → Micro USB Cable → Teensy 4.0 | D− → Micro USB Cable → Teensy 4.0 | D+ → Micro USB Cable → Teensy 4.0 | GND → Micro USB Cable → Teensy 4.0 |
+| **Micro USB Cable**        | 5V (pass-through)                 | D− (pass-through)                 | D+ (pass-through)                 | GND (pass-through)                 |
+| **Teensy 4.0 (Micro USB)** | 5V into VIN                       | USB D−                            | USB D+                            | GND                                |
+| **Capacitor 100 µF**       | **+ Leg → 5V (VIN)**              | —                                 | —                                 | **− Leg → GND**                    |
+| **Capacitor 100 nF**       | Lead → 5V (VIN)                   | —                                 | —                                 | Lead → GND                         |
+
+---
+
+## ✅ Teensy 4.1 — Micro-USB Device Path
+
+| Component                  | 5V                                | Data−                             | Data+                             | GND                                |
+| -------------------------- | --------------------------------- | --------------------------------- | --------------------------------- | ---------------------------------- |
+| **USB Device2 (Hub Port)** | 5V → Micro USB Cable → Teensy 4.1 | D− → Micro USB Cable → Teensy 4.1 | D+ → Micro USB Cable → Teensy 4.1 | GND → Micro USB Cable → Teensy 4.1 |
+| **Micro USB Cable**        | 5V (pass-through)                 | D− (pass-through)                 | D+ (pass-through)                 | GND (pass-through)                 |
+| **Teensy 4.1 (Micro USB)** | 5V into VIN                       | USB D−                            | USB D+                            | GND                                |
+| **Capacitor 100 µF**       | **+ Leg → 5V (VIN)**              | —                                 | —                                 | **− Leg → GND**                    |
+| **Capacitor 100 nF**       | Lead → 5V (VIN)                   | —                                 | —                                 | Lead → GND                         |
+
+
+---
+
+## ✅ LED Power (USB-PD) — Wiring Table
+
+| Component             | 5V                                 | Data−                          | Data+ | GND                          |
+| --------------------- | ---------------------------------- | ------------------------------ | ----- | ---------------------------- |
+| **USB-PD Board**      | 5V output → Thick Wire → LED Strip | —                              | —     | GND → Thick Wire → LED Strip |
+| **Thick Wire**        | 5V (power rail)                    | —                              | —     | GND (power rail)             |
+| **Capacitor 1000 µF** | **+ Leg → 5V**                     | —                              | —     | **− Leg → GND**              |
+| **LED Strip**         | 5V input                           | LED Data ← Teensy 4.1 (Pin 32) | —     | GND input                    |
 
 ---
 
