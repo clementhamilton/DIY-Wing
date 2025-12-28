@@ -1,9 +1,15 @@
 // ============================================================
-// C_MidiB_v1_6_FIXED
-// Teensy 4.1 — MIDI + LED Controller (FastLED RGB-safe)
+// C_MidiB_v1_9
+// Teensy 4.1 — MIDI + LED Controller
+// EXEC from Board 1 → MIDI CC starting at CC 1
+//
+// STATUS LED LEFT:
+//   OFF  = no computer detected
+//   ON   = computer detected
+//   BLINK OFF→ON on each MIDI message SENT by Board 2
 // ============================================================
 
-#include <Arduino.h>so
+#include <Arduino.h>
 #include <Encoder.h>
 #include <FastLED.h>
 
@@ -18,11 +24,14 @@
 // ---------- MIDI ----------
 #define MIDI_CH 1
 
+// ---------- STATUS LED ----------
+#define LED_LEFT 21
+
 // ---------- LED STRIP ----------
 #define LED_PIN 20
 #define NUM_LEDS 84
 #define LED_TYPE SK6812
-#define COLOR_ORDER GRB     // RGB ONLY (FastLED-compatible)
+#define COLOR_ORDER GRB
 
 CRGB leds[NUM_LEDS];
 
@@ -30,14 +39,14 @@ CRGB leds[NUM_LEDS];
 #define LED_START 21
 #define LED_END   76
 #define CHASE_WIDTH 5
-#define CHASE_LOOP_TIME 3000  // ms
+#define CHASE_LOOP_TIME 3000
 
-// ---------- COLORS (RGB) ----------
+// ---------- COLORS ----------
 const CRGB COLOR_BLUE = CRGB(0, 0, 255);
 const CRGB COLOR_CYAN = CRGB(0, 255, 255);
 
 // ---------- BRIGHTNESS ----------
-#define LED_DEFAULT_BRIGHT 128  // 50%
+#define LED_DEFAULT_BRIGHT 128
 uint8_t ledBrightness = LED_DEFAULT_BRIGHT;
 
 /* ============================================================
@@ -45,13 +54,14 @@ uint8_t ledBrightness = LED_DEFAULT_BRIGHT;
    ============================================================ */
 
 #define NUM_FADERS 10
-uint8_t faderValues[NUM_FADERS] = {0}; // 0–127
+uint8_t faderValues[NUM_FADERS] = {0};
 
 /* ============================================================
    STATE
    ============================================================ */
 
 bool ledsEnabled = true;
+
 bool computerDetected = false;
 bool lastComputerDetected = false;
 
@@ -61,11 +71,22 @@ unsigned long lastUARTTime = 0;
 unsigned long lastChaseUpdate = 0;
 uint16_t chasePosition = LED_START;
 
+// ---------- EXEC → MIDI ----------
+uint8_t activeExec = 0;
+
+// ---------- STATUS LED BLINK ----------
+bool statusBlinkActive = false;
+unsigned long statusBlinkUntil = 0;
+#define STATUS_BLINK_TIME 40   // ms (short, crisp)
+
 /* ============================================================
    SETUP
    ============================================================ */
 
 void setup() {
+
+  pinMode(LED_LEFT, OUTPUT);
+  digitalWrite(LED_LEFT, LOW);
 
   UART_PORT.begin(UART_BAUD);
 
@@ -77,16 +98,55 @@ void setup() {
 }
 
 /* ============================================================
+   MIDI SEND HELPER (centralized blink trigger)
+   ============================================================ */
+
+void sendMidiCC(uint8_t cc, uint8_t value) {
+  usbMIDI.sendControlChange(cc, value, MIDI_CH);
+
+  if (computerDetected) {
+    statusBlinkActive = true;
+    statusBlinkUntil = millis() + STATUS_BLINK_TIME;
+  }
+}
+
+/* ============================================================
    UART HANDLING
    ============================================================ */
 
 void handleUARTCommand(const String &cmd) {
 
-  if (cmd == "LED BRIGHT 0") {
+  // ---------- EXEC → MIDI CC ----------
+  if (cmd.startsWith("EXEC ")) {
+    int execNum = cmd.substring(5).toInt();
+
+    if (execNum > 0 && execNum <= 127) {
+      activeExec = execNum;
+      sendMidiCC(activeExec, 127);
+    }
+    else if (execNum == 0 && activeExec > 0) {
+      sendMidiCC(activeExec, 0);
+      activeExec = 0;
+    }
+    return;
+  }
+
+  // ---------- LED STRIP ----------
+  if (cmd == "LED OFF") {
     ledsEnabled = false;
     FastLED.clear(true);
   }
+  else if (cmd == "LED ON") {
+    ledsEnabled = true;
+    FastLED.setBrightness(LED_DEFAULT_BRIGHT);
+    FastLED.show();
+  }
 
+  // ---------- Legacy ----------
+  else if (cmd == "LED BRIGHT 0") {
+    ledsEnabled = false;
+    FastLED.clear(true);
+  }
   else if (cmd == "LED BRIGHT DEFAULT") {
     ledsEnabled = true;
     FastLED.setBrightness(LED_DEFAULT_BRIGHT);
@@ -95,8 +155,6 @@ void handleUARTCommand(const String &cmd) {
 
   else if (cmd == "STATUS?") {
     UART_PORT.println("OK");
-    computerDetected = true;
-    lastUARTTime = millis();
   }
 }
 
@@ -142,20 +200,13 @@ void readMidiIn() {
    ============================================================ */
 
 CRGB faderColor(uint8_t value) {
-  // Blue → Cyan as fader increases
   uint8_t green = map(value, 0, 127, 0, 255);
   return CRGB(0, green, 255);
 }
 
 void drawFaderLEDs() {
-
-  // LEDs 1–10 ← faders 10–1 (reverse)
   for (uint8_t i = 0; i < 10; i++) {
-    leds[i] = faderColor(faderValues[9 - i]);
-  }
-
-  // LEDs 11–20 ← faders 1–10 (normal)
-  for (uint8_t i = 0; i < 10; i++) {
+    leds[i]      = faderColor(faderValues[9 - i]);
     leds[i + 10] = faderColor(faderValues[i]);
   }
 }
@@ -198,11 +249,25 @@ void loop() {
   readUART();
   readMidiIn();
 
+  // --- Computer timeout ---
   if (computerDetected && millis() - lastUARTTime > UART_TIMEOUT) {
     computerDetected = false;
     chasePosition = LED_START;
   }
 
+  // --- STATUS LED LEFT ---
+  if (!computerDetected) {
+    digitalWrite(LED_LEFT, LOW);
+  }
+  else if (statusBlinkActive && millis() < statusBlinkUntil) {
+    digitalWrite(LED_LEFT, LOW);
+  }
+  else {
+    digitalWrite(LED_LEFT, HIGH);
+    statusBlinkActive = false;
+  }
+
+  // --- LED STRIP ---
   if (!ledsEnabled) {
     FastLED.clear(true);
   }
