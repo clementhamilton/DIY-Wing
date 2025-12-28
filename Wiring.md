@@ -160,15 +160,12 @@ Notes:
 
 | Signal | Teensy 4.1 Pin | Notes                        |
 | ------ | -------------- | ---------------------------- |
-| DATA   | **32**         | FastLED-safe pin             |
+| DATA   | **32** with 330Ω Resistor        | FastLED-safe pin             |
 | +5 V   | External PSU   | **Do NOT power from Teensy** |
 | GND    | Ground bus     | Must be common with Teensy   |
 
-**Strongly recommended:**
 
-* 330–470 Ω resistor in series with DATA
 * 1000 µF capacitor across +5 V / GND at strip
-* Level shifter (74HCT125) for long cables
 
 ---
 
