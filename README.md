@@ -1,98 +1,95 @@
-# 🎛️ Command Wing – DIY Lighting Control Surface
+# 🎛️ Command Wing — DIY Lighting Control Surface
 
-A **DIY lighting command wing** built around **two Teensy boards**, providing:
+A **DIY lighting command wing** built around **two Teensy microcontrollers** and a **USB hub–based architecture**, providing:
 
 * HID **keyboard keys** for software shortcuts
-* **MIDI CC** control for executors, faders, and encoders
+* **MIDI CC** control for faders and encoders
 * Addressable **RGBW LED feedback**
-* Clean separation between **UI logic** and **I/O + LEDs**
+* Robust power distribution and grounding
+* Clear separation between **UI logic** and **I/O + LEDs**
 
-Designed primarily for lighting software such as **Chamsys**, but adaptable to others.
+Designed primarily for **ChamSys MagicQ**, but adaptable to other lighting software.
 
 ---
 
 ## 🧠 Architecture Overview
 
-The system is split into **two microcontrollers**:
+The system is split into **two microcontrollers**, both connected to the computer through a **USB 2.0 hub**.
 
-### 1️⃣ Main Board — *User Interface Controller*
+---
+
+### 1️⃣ Main Board — User Interface Controller
 
 **Teensy 4.0**
 
 Handles:
 
-* 14 × 8 keyboard matrix (with diodes)
-* HID keyboard output (USB)
+* 14 × 8 **keyboard matrix** (with diodes)
+* HID **USB keyboard** output
 * Execute key logic
 * Long-press detection
 * UART communication to MIDI board
-* Status LEDs
+* Status LED
 
-USB connection:
+USB role:
 
-* **USB HID Keyboard only**
+* **HID Keyboard only**
 
 ---
 
-### 2️⃣ MIDI Board — *I/O + LED Controller*
+### 2️⃣ MIDI Board — I/O + LED Controller
 
 **Teensy 4.1**
 
 Handles:
 
-* 10 faders (analog)
-* 8 rotary encoders
-* USB MIDI device
-* Addressable SK6812 RGBW LED strip
-* LED animations & fader visualization
+* 10 analog **faders**
+* 8 **rotary encoders** (with push)
+* USB **MIDI device**
+* Addressable **SK6812 RGBW LED strip**
+* LED animations and fader visualization
 * UART communication with Main Board
+* Status LED
 
-USB connection:
+USB role:
 
 * **USB MIDI only**
 
 ---
 
-## 🔌 USB Connections (Important)
+## 🔌 USB & Power Architecture (Important)
 
-| Board                   | USB Type     | Connects To |
-| ----------------------- | ------------ | ----------- |
-| Main Board (Teensy 4.0) | **Keyboard** | Computer    |
-| MIDI Board (Teensy 4.1) | **MIDI**     | Computer    |
+All USB devices are connected through a **USB 2.0 hub**, which acts as the **ground reference (star point)**.
 
-👉 The boards **do not share USB roles**.
-👉 MIDI and HID are intentionally split to avoid Teensy USB-type limitations.
+### USB Roles
+
+| Device     | USB Role     | Connection               |
+| ---------- | ------------ | ------------------------ |
+| Teensy 4.0 | HID Keyboard | USB Hub                  |
+| Teensy 4.1 | USB MIDI     | USB Hub                  |
+| USB Hub    | Upstream     | USB-C (data) to computer |
+
+### USB-C Ports
+
+* **USB-C (Data)** → Computer → USB Hub
+* **USB-C PD (Power)** → 5V only → LED strip power
+
+⚠️ Data and LED power are intentionally separated.
 
 ---
 
-## 🔄 Inter-Board Communication
+## 🔄 Inter-Board Communication (UART)
 
-The boards communicate via **UART (TTL serial)**:
+Boards communicate via **TTL UART**.
 
-* **Main → MIDI**: LED control, status requests
-* **MIDI → Main**: Status confirmation (`"OK"`)
-
-### UART Wiring
-
-| Signal | Main Board | MIDI Board |
+| Signal | Teensy 4.0 | Teensy 4.1 |
 | ------ | ---------- | ---------- |
 | TX     | Pin 1      | Pin 0      |
 | RX     | Pin 0      | Pin 1      |
 | GND    | GND        | GND        |
 
-**Baud rate:** `115200`
-
----
-
-## 🧩 Firmware Files
-
-```
-/MainB_2.4/
-  └── MainB_2.4.ino
-
-/MidiB_1.6/
-  └── MidiB_1.6.ino
-```
+* **Baud rate:** `115200`
+* Common ground required (via hub star ground)
 
 ---
 
@@ -108,39 +105,25 @@ The boards communicate via **UART (TTL serial)**:
 
 ### Flashing Main Board (Teensy 4.0)
 
-1. Open `MainB_2.4.ino`
-2. **Tools → Board**: `Teensy 4.0`
-3. **Tools → USB Type**:
-
-   ```
-   Keyboard
-   ```
-4. Compile & upload
-
-✔ This board presents itself as a **USB HID keyboard**
+* Board: **Teensy 4.0**
+* USB Type: **Keyboard**
+* Upload `MainB_X.X.ino`
 
 ---
 
 ### Flashing MIDI Board (Teensy 4.1)
 
-1. Open `MidiB_1.6.ino`
-2. **Tools → Board**: `Teensy 4.1`
-3. **Tools → USB Type**:
+* Board: **Teensy 4.1**
+* USB Type: **MIDI**
+* Required libraries:
 
-   ```
-   MIDI
-   ```
-4. Install required libraries:
-
-   * `FastLED`
-   * `Encoder`
-5. Compile & upload
-
-✔ This board presents itself as a **USB MIDI device**
+  * `FastLED`
+  * `Encoder`
+* Upload `MidiB_X.X.ino`
 
 ---
 
-## ⌨️ Keyboard Matrix (Main Board)
+## ⌨️ Keyboard Matrix — Main Board (Teensy 4.0)
 
 ### Matrix Size
 
@@ -150,186 +133,166 @@ The boards communicate via **UART (TTL serial)**:
 
 ### Electrical
 
-* 1N4148 diode per key
-* Rows = `INPUT_PULLUP`
-* Columns = driven LOW one at a time
-
-### Pin Assignment (Main Board)
-
-#### Columns (Right → Left physically)
-
-```
-Pins 2–15
-```
-
-#### Rows (Top → Bottom physically)
-
-```
-Pins 16–23
-```
+* 1× **1N4148 diode per key**
+* Rows = `OUTPUT`
+* Columns = `INPUT_PULLUP`
 
 ---
 
-## ⌨️ HID Key Mapping (Main Board)
+### Pin Assignment
 
-Only **columns 0–3** send HID keyboard events.
-Columns **4–13** are execute keys (handled separately).
-
-### HID Keymap (col,row → key)
+#### Columns (14)
 
 ```
-(0,0) N        (1,0) A        (2,0) P
-(0,1) E        (1,1) F        (2,1) H        (3,1) X
-(0,2) S        (1,2) M        (2,2) B        (3,2) L
-(0,3) R        (1,3) U        (2,3) L
-(0,4) SHIFT                  (3,4) F6
-(0,5) CTRL+F   (1,5) CTRL+L   (2,5) CTRL+G   (3,5) F7
-(0,6) CTRL+B   (1,6) CTRL+C   (2,6) CTRL+P
-(0,7) F3       (1,7) F2       (2,7) F1       (3,7) F5
+2, 3, 4, 5, 6, 7, 8,
+9, 10, 11, 12, 14, 15, 16
 ```
 
-Modifiers are handled explicitly in firmware (CTRL / SHIFT).
+#### Rows (8)
+
+```
+17, 18, 19, 20, 21, 22, 23, 24
+```
+
+⚠️ Pin **24** is a bottom pad.
 
 ---
 
 ## 🎚 Execute Keys (Main Board)
 
-Execute keys are **physical keys** but send **MIDI CC** via logic:
-
 * Columns **4–13**
 * Rows **0, 6, 7**
+* Sent as **MIDI CC via logic**
 
-### CC Mapping
-
-| Physical Row | CC Range |
-| ------------ | -------- |
-| Row 6        | CC 1–10  |
-| Row 7        | CC 11–20 |
-| Row 0        | CC 21–30 |
-
-Sent as:
-
-* Press → `127`
-* Release → `0`
+| Row   | CC Range |
+| ----- | -------- |
+| Row 6 | CC 1–10  |
+| Row 7 | CC 11–20 |
+| Row 0 | CC 21–30 |
 
 ---
 
-## 🎚 MIDI Board — Faders
+## 🎚 Faders — MIDI Board (Teensy 4.1)
 
-* **10 analog faders**
-* CC **101–110**
-* 7-bit resolution (0–127)
+* **10 Bourns PTA slide potentiometers**
+* Powered from **3.3 V**
+* No resistors required
 
-### Pin Assignment (Teensy 4.1)
+### Pin Assignment
 
-```
-A0–A9
-```
+| Fader | Teensy 4.1 Pin |
+| ----- | -------------- |
+| 1     | 14             |
+| 2     | 15             |
+| 3     | 16             |
+| 4     | 17             |
+| 5     | 18             |
+| 6     | 19             |
+| 7     | 20             |
+| 8     | 21             |
+| 9     | 22             |
+| 10    | 23             |
+
+* Shared **3.3 V bus**
+* Shared **GND bus**
+* Individual wipers to pins
 
 ---
 
-## 🔁 MIDI Board — Encoders
+## 🔁 Encoders — MIDI Board
 
-* **8 rotary encoders**
-* Relative CC output
-* CC **111+**
+* 8 mechanical rotary encoders (PEC12R style)
+* No 3.3 V required
+* Use `INPUT_PULLUP`
 
-Encoder acceleration can be added later.
+### Per Encoder
+
+* A → GPIO
+* B → GPIO
+* C → GND
+* Push → GPIO
+* Push other side → GND
 
 ---
 
-## 💡 LED System (MIDI Board)
+## 💡 LED System — MIDI Board
 
 ### Hardware
 
-* SK6812 **RGBW**
-* 84 LEDs
-* Data pin: **Pin 20**
-* Power from **USB-C PD port (5V)**
+* **SK6812 RGBW**
+* Powered from **USB-C PD 5V**
+* **1000 µF bulk capacitor at LED input**
+* Data resistor optional
 
-### Boot Behavior
+### Wiring
 
-* LEDs ON
-* **50% brightness**
-* Solid **blue**
-
----
-
-### Computer Detection Logic
-
-* If Main Board responds → **solid blue**
-* If no response → **cyan chase animation**
-
-#### Chase Details
-
-* LED range: **21 → 76**
-* Width: **5 LEDs**
-* Full loop: **3 seconds**
+* **Data:** Teensy 4.1 **Pin 32** with a 330Ω Resistor
+* **GND:** LED GND → hub star ground
+* **5V:** Direct from PD board
 
 ---
 
-### Fader → LED Mapping
+### LED Boot State
 
-| LEDs  | Fader        | Direction |
-| ----- | ------------ | --------- |
-| 1–10  | Fader 10 → 1 | Reverse   |
-| 11–20 | Fader 1 → 10 | Normal    |
+* ON
+* 50% brightness
+* Solid blue
 
-Color shifts:
+### Status Logic
 
-```
-Blue → Teal as fader increases
-```
+* Main board responding → solid blue
+* No response → cyan chase animation
 
 ---
 
-### LED On / Off (Long Press)
+## 🔴 Status LEDs
 
-* Triggered by **Main Board long press**
-* UART commands:
-
-  * `"LED BRIGHT 0"` → LEDs OFF
-  * `"LED BRIGHT DEFAULT"` → LEDs ON
-
----
-
-## 🔴 Status LEDs (Main Board)
-
-| LED       | Meaning       |
-| --------- | ------------- |
-| Right LED | MIDI board OK |
-| Left LED  | UART activity |
+| LED   | Pin        | Meaning       |
+| ----- | ---------- | ------------- |
+| Right | 13 (Teensy 4.0)         | Keyboard board OK |
+| Left | 13 (Teensy 4.1)         | MIDI board OK |
 
 ---
 
-## ⚠️ Known Constraints / Design Decisions
+## 🔌 Power & Decoupling (Critical)
 
-* Teensy **cannot** expose HID Keyboard + MIDI together reliably across OSes
-* Solution: **split responsibilities across two boards**
-* USB roles are fixed per board
-* MIDI passthrough from Main Board is intentionally avoided
+### Required Capacitors
+
+* **100 nF + 100 µF**
+
+  * At USB hub (IN)
+  * At VIN/GND on **each Teensy**
+* **1000 µF**
+
+  * At LED strip power input
+
+### Grounding Rules
+
+* USB Hub **GND = star point**
+* LED ground joins system **once**
+* No daisy-chaining through Teensys
 
 ---
 
-## 🚀 Future Extensions (Planned)
+## ⚠️ Design Constraints
 
-* Per-execute LED feedback
-* Encoder acceleration curves
-* EEPROM-stored brightness
-* MIDI IN → LED sync
-* Multiple HID layers
+* Teensy cannot reliably expose **HID + MIDI** simultaneously
+* Solution: **two-board architecture**
+* USB roles are fixed
+* LED power isolated from USB data
 
 ---
 
 ## 🧪 Tested On
 
 * macOS
+* Teensy 4.0 + 4.1
 * Arduino IDE 1.8.19
 * Teensyduino 1.59
-* Teensy 4.0 + 4.1
 
 ---
 
 ## 📜 License
 
-    Open for everyone to use
+Open hardware / open firmware
+Free to use, modify, and build
