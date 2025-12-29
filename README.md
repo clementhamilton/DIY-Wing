@@ -267,9 +267,9 @@ PB <n> LEVEL 0–100
 | Right (Main)  | 13 (Teensy 4.0) | UI board active      |
 | Left (Serial) | 13 (Teensy 4.1) | MagicQ serial active |
 
-Static on **correct teensy bootup**.
-Blinking on user input indicates **data transmission**.
-Blinking constantly on **teensy error**.
+*Static on **correct teensy bootup**.
+*Blinking on user input indicates **data transmission**.
+*Blinking constantly on **teensy error**.
 
 ---
 
