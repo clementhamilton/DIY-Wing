@@ -3,12 +3,12 @@
 A **DIY lighting command wing** built around **two Teensy microcontrollers** and a **USB hub–based architecture**, providing:
 
 * HID **keyboard keys** for software shortcuts
-* **MIDI CC** control for faders and encoders
+* **Serial (ChamSys Rem)** control for playbacks, encoders, and faders
 * Addressable **RGBW LED feedback**
 * Robust power distribution and grounding
-* Clear separation between **UI logic** and **I/O + LEDs**
+* Clear separation between **UI logic** and **lighting engine control**
 
-Designed primarily for **ChamSys MagicQ**, but adaptable to other lighting software.
+Designed specifically for **ChamSys MagicQ**, using its **native serial remote protocol**.
 
 ---
 
@@ -26,9 +26,9 @@ Handles:
 
 * 14 × 8 **keyboard matrix** (with diodes)
 * HID **USB keyboard** output
-* Execute key logic
+* Execute key scanning and state tracking
 * Long-press detection
-* UART communication to MIDI board
+* UART communication to Serial board
 * Status LED
 
 USB role:
@@ -37,7 +37,7 @@ USB role:
 
 ---
 
-### 2️⃣ MIDI Board — I/O + LED Controller
+### 2️⃣ Serial Board — Lighting Control + LED Controller
 
 **Teensy 4.1**
 
@@ -45,15 +45,17 @@ Handles:
 
 * 10 analog **faders**
 * 8 **rotary encoders** (with push)
-* USB **MIDI device**
+* **Serial (ChamSys Rem)** communication to MagicQ
 * Addressable **SK6812 RGBW LED strip**
-* LED animations and fader visualization
+* LED animations and fader visualisation
 * UART communication with Main Board
 * Status LED
 
 USB role:
 
-* **USB MIDI only**
+* **USB Serial only**
+
+> ⚠️ This board no longer exposes USB MIDI.
 
 ---
 
@@ -66,7 +68,7 @@ All USB devices are connected through a **USB 2.0 hub**, which acts as the **gro
 | Device     | USB Role     | Connection               |
 | ---------- | ------------ | ------------------------ |
 | Teensy 4.0 | HID Keyboard | USB Hub                  |
-| Teensy 4.1 | USB MIDI     | USB Hub                  |
+| Teensy 4.1 | USB Serial   | USB Hub                  |
 | USB Hub    | Upstream     | USB-C (data) to computer |
 
 ### USB-C Ports
@@ -80,7 +82,7 @@ All USB devices are connected through a **USB 2.0 hub**, which acts as the **gro
 
 ## 🔄 Inter-Board Communication (UART)
 
-Boards communicate via **TTL UART**.
+Boards communicate via **TTL UART** for EXEC button state.
 
 | Signal | Teensy 4.0 | Teensy 4.1 |
 | ------ | ---------- | ---------- |
@@ -90,6 +92,15 @@ Boards communicate via **TTL UART**.
 
 * **Baud rate:** `115200`
 * Common ground required (via hub star ground)
+
+### UART Protocol (EXECs)
+
+```
+EXEC <n> 1   → EXEC pressed
+EXEC <n> 0   → EXEC released
+```
+
+This explicit protocol supports **multiple EXECs held simultaneously**.
 
 ---
 
@@ -107,19 +118,19 @@ Boards communicate via **TTL UART**.
 
 * Board: **Teensy 4.0**
 * USB Type: **Keyboard**
-* Upload `MainB_X.X.ino`
+* Upload `C_MainB_v2_10.ino`
 
 ---
 
-### Flashing MIDI Board (Teensy 4.1)
+### Flashing Serial Board (Teensy 4.1)
 
 * Board: **Teensy 4.1**
-* USB Type: **MIDI**
+* USB Type: **Serial**
 * Required libraries:
 
   * `FastLED`
   * `Encoder`
-* Upload `MidiB_X.X.ino`
+* Upload `C_SerialB_v3.ino`
 
 ---
 
@@ -134,8 +145,8 @@ Boards communicate via **TTL UART**.
 ### Electrical
 
 * 1× **1N4148 diode per key**
-* Rows = `OUTPUT`
-* Columns = `INPUT_PULLUP`
+* Columns = `OUTPUT`
+* Rows = `INPUT_PULLUP`
 
 ---
 
@@ -158,21 +169,21 @@ Boards communicate via **TTL UART**.
 
 ---
 
-## 🎚 Execute Keys (Main Board)
+## ▶️ Execute Keys — Main Board
 
 * Columns **4–13**
 * Rows **0, 6, 7**
-* Sent as **MIDI CC via logic**
+* Sent via **UART**, not MIDI
 
-| Row   | CC Range |
-| ----- | -------- |
-| Row 6 | CC 1–10  |
-| Row 7 | CC 11–20 |
-| Row 0 | CC 21–30 |
+| Row   | EXEC Range | MagicQ Action      |
+| ----- | ---------- | ------------------ |
+| Row 6 | 1–10       | Playback **Pause** |
+| Row 7 | 11–20      | Playback **Go**    |
+| Row 0 | 21–30      | Playback **Flash** |
 
 ---
 
-## 🎚 Faders — MIDI Board (Teensy 4.1)
+## 🎚 Faders — Serial Board (Teensy 4.1)
 
 * **10 Bourns PTA slide potentiometers**
 * Powered from **3.3 V**
@@ -182,24 +193,26 @@ Boards communicate via **TTL UART**.
 
 | Fader | Teensy 4.1 Pin |
 | ----- | -------------- |
-| 1     | 14             |
-| 2     | 15             |
-| 3     | 16             |
-| 4     | 17             |
-| 5     | 18             |
-| 6     | 19             |
-| 7     | 20             |
-| 8     | 21             |
-| 9     | 22             |
-| 10    | 23             |
+| 1     | 14 (A0)        |
+| 2     | 15 (A1)        |
+| 3     | 16 (A2)        |
+| 4     | 17 (A3)        |
+| 5     | 18 (A4)        |
+| 6     | 19 (A5)        |
+| 7     | 20 (A6)        |
+| 8     | 21 (A7)        |
+| 9     | 22 (A8)        |
+| 10    | 23 (A9)        |
 
-* Shared **3.3 V bus**
-* Shared **GND bus**
-* Individual wipers to pins
+Mapped in MagicQ as:
+
+```
+PB <n> LEVEL 0–100
+```
 
 ---
 
-## 🔁 Encoders — MIDI Board
+## 🔁 Encoders — Serial Board
 
 * 8 mechanical rotary encoders (PEC12R style)
 * No 3.3 V required
@@ -213,44 +226,47 @@ Boards communicate via **TTL UART**.
 * Push → GPIO
 * Push other side → GND
 
+### MagicQ Mapping
+
+* Rotate → `ENC <n> + / -`
+* Push → `ENC <n> PUSH / RELEASE`
+
 ---
 
-## 💡 LED System — MIDI Board
+## 💡 LED System — Serial Board
 
 ### Hardware
 
 * **SK6812 RGBW**
 * Powered from **USB-C PD 5V**
 * **1000 µF bulk capacitor at LED input**
-* Data resistor optional
+* Data resistor required
 
 ### Wiring
 
-* **Data:** Teensy 4.1 **Pin 32** with a 330Ω Resistor
+* **Data:** Teensy 4.1 **Pin 32** → 330 Ω → LED DIN
 * **GND:** LED GND → hub star ground
 * **5V:** Direct from PD board
 
 ---
 
-### LED Boot State
+### LED Behaviour
 
-* ON
-* 50% brightness
-* Solid blue
-
-### Status Logic
-
-* Main board responding → solid blue
-* No response → cyan chase animation
+* Boot: solid blue
+* Computer / MagicQ connected: solid blue
+* No activity / timeout: cyan chase
+* Brightness controlled in firmware
 
 ---
 
 ## 🔴 Status LEDs
 
-| LED   | Pin        | Meaning       |
-| ----- | ---------- | ------------- |
-| Right | 13 (Teensy 4.0)         | Keyboard board OK |
-| Left | 13 (Teensy 4.1)         | MIDI board OK |
+| LED           | Pin             | Meaning              |
+| ------------- | --------------- | -------------------- |
+| Right (Main)  | 13 (Teensy 4.0) | UI board active      |
+| Left (Serial) | 13 (Teensy 4.1) | MagicQ serial active |
+
+Blinking indicates **data transmission**.
 
 ---
 
@@ -260,7 +276,7 @@ Boards communicate via **TTL UART**.
 
 * **100 nF + 100 µF**
 
-  * At USB hub (IN)
+  * At USB hub input
   * At VIN/GND on **each Teensy**
 * **1000 µF**
 
@@ -276,9 +292,10 @@ Boards communicate via **TTL UART**.
 
 ## ⚠️ Design Constraints
 
-* Teensy cannot reliably expose **HID + MIDI** simultaneously
+* Teensy cannot reliably expose **HID + Serial + MIDI** in a single stable role
 * Solution: **two-board architecture**
-* USB roles are fixed
+* USB roles are fixed per board
+* MagicQ control uses **native serial protocol**
 * LED power isolated from USB data
 
 ---
@@ -286,9 +303,10 @@ Boards communicate via **TTL UART**.
 ## 🧪 Tested On
 
 * macOS
-* Teensy 4.0 + 4.1
+* Teensy 4.0 + Teensy 4.1
 * Arduino IDE 1.8.19
 * Teensyduino 1.59
+* MagicQ PC (Serial ChamSys Rem)
 
 ---
 
