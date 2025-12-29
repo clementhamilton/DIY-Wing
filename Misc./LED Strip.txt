@@ -1,9 +1,0 @@
-//LED STRIP
-
-1-10 Faders 10-1
-11-20 Faders 1-10
-21-34 Top 14
-35-46 11 Left
-47-64 18 Bottom
-65-76 11 Right
-77- 85 10 Mid
