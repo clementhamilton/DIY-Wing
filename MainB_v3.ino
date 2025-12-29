@@ -1,5 +1,5 @@
 // ============================================================
-// C_MainB_v2_10
+// MainB_v2_10
 // Teensy — Keyboard + EXEC sender
 //
 // PURPOSE
