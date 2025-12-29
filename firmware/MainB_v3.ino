@@ -1,5 +1,5 @@
 // ============================================================
-// MainB_v2_10
+// MainB_v3
 // Teensy — Keyboard + EXEC sender
 //
 // PURPOSE
@@ -24,6 +24,21 @@
 
 #include <Arduino.h>
 #include <Keyboard.h>
+
+/* ============================================================
+   DEBUG SETUP
+   ============================================================ */
+#define DEBUG 1 //Set to 1 for debugging, 0 to disable debugging.
+
+#if DEBUG
+  #define DBG(x)  Serial.println(x)
+  #define DBG2(x,y) do { Serial.print(x); Serial.println(y); } while(0)
+#else
+  #define DBG(x)
+  #define DBG2(x,y)
+#endif
+
+
 
 /* ============================================================
    MATRIX CONFIGURATION
@@ -155,6 +170,9 @@ void sendUART(const String &msg) {
    ============================================================ */
 
 void setup() {
+  //Debug MainB boot OK
+  Serial.begin(115200);
+  DBG("MainB boot OK");
 
   Keyboard.begin();
   UART.begin(UART_BAUD);
@@ -224,6 +242,7 @@ void scanMatrix() {
       if (millis() - lastDebounce[r][c] > DEBOUNCE_DELAY) {
 
         if (reading != keyState[r][c]) {
+          DBG2("Key change r,c = ", String(r) + "," + String(c)); //Debug Key Change
           keyState[r][c] = reading;
 
           // ---------- KEY PRESSED ----------
@@ -232,6 +251,7 @@ void scanMatrix() {
             longPressFired[r][c] = false;
 
             if (isExecute(r, c)) {
+              DBG2("UART SEND: ", msg); //Debug EXEC SENDS
               sendUART(
                 String("EXEC ") +
                 executeIndex(r, c) +
@@ -262,7 +282,7 @@ void scanMatrix() {
         if (reading && !longPressFired[r][c] &&
             millis() - pressTime[r][c] >= LONG_PRESS_TIME &&
             r == 2 && c == 2) {
-
+              DBG("LONG PRESS: LED toggle"); // DEBUG Long Press: LED Toggle
           ledsDimmed = !ledsDimmed;
           sendUART(ledsDimmed ? "LED OFF" : "LED ON");
           longPressFired[r][c] = true;

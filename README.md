@@ -55,7 +55,6 @@ USB role:
 
 * **USB Serial only**
 
-> ⚠️ This board no longer exposes USB MIDI.
 
 ---
 
@@ -73,10 +72,10 @@ All USB devices are connected through a **USB 2.0 hub**, which acts as the **gro
 
 ### USB-C Ports
 
-* **USB-C (Data)** → Computer → USB Hub
-* **USB-C PD (Power)** → 5V only → LED strip power
+* **USB-C (Data+Teensy Power)** → Computer → USB Hub
+* **USB-C PD (5V 3A Power)** → 5V only → LED strip power
 
-⚠️ Data and LED power are intentionally separated.
+⚠️ LED power is intentionally separated.
 
 ---
 
