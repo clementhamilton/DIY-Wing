@@ -118,7 +118,7 @@ This explicit protocol supports **multiple EXECs held simultaneously**.
 
 * Board: **Teensy 4.0**
 * USB Type: **Keyboard**
-* Upload `C_MainB_v2_10.ino`
+* Upload `MainB_v2_10.ino`
 
 ---
 
@@ -130,7 +130,7 @@ This explicit protocol supports **multiple EXECs held simultaneously**.
 
   * `FastLED`
   * `Encoder`
-* Upload `C_SerialB_v3.ino`
+* Upload `SerialB_v3.ino`
 
 ---
 
@@ -140,7 +140,7 @@ This explicit protocol supports **multiple EXECs held simultaneously**.
 
 * **14 columns**
 * **8 rows**
-* **112 keys max**
+* **112 keys max** - Not all keys of the matrix are populated
 
 ### Electrical
 
@@ -165,7 +165,7 @@ This explicit protocol supports **multiple EXECs held simultaneously**.
 17, 18, 19, 20, 21, 22, 23, 24
 ```
 
-⚠️ Pin **24** is a bottom pad.
+⚠️ Pin **24** is a bottom pad of the Teensy.
 
 ---
 
@@ -180,6 +180,8 @@ This explicit protocol supports **multiple EXECs held simultaneously**.
 | Row 6 | 1–10       | Playback **Pause** |
 | Row 7 | 11–20      | Playback **Go**    |
 | Row 0 | 21–30      | Playback **Flash** |
+
+Master GO, NEXT and PREV keys are not coded on either board yet.‼️
 
 ---
 
@@ -266,7 +268,9 @@ PB <n> LEVEL 0–100
 | Right (Main)  | 13 (Teensy 4.0) | UI board active      |
 | Left (Serial) | 13 (Teensy 4.1) | MagicQ serial active |
 
-Blinking indicates **data transmission**.
+Static on **correct teensy bootup**.
+Blinking on user input indicates **data transmission**.
+Blinking constantly on **teensy error**.
 
 ---
 
@@ -292,11 +296,11 @@ Blinking indicates **data transmission**.
 
 ## ⚠️ Design Constraints
 
-* Teensy cannot reliably expose **HID + Serial + MIDI** in a single stable role
+* A single teensy cannot handle the **large keyboard matrix**, **ten faders** and **eight encoders**
 * Solution: **two-board architecture**
 * USB roles are fixed per board
 * MagicQ control uses **native serial protocol**
-* LED power isolated from USB data
+* LED power isolated from USB data, one **USB-C** port for data and Teensy Power and one **USB-C PD** port for LED Power
 
 ---
 
