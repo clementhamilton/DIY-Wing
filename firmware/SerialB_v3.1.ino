@@ -69,25 +69,25 @@ uint8_t lastFader[NUM_FADERS] = {0};
 
 // A, B, PUSH
 const uint8_t encoderPins[NUM_ENCODERS][3] = {
-  {  2,  3,  4 },
-  {  5,  6,  7 },
-  {  8,  9, 10 },
-  { 11, 12, 24 },
-  { 25, 26, 27 },
-  { 28, 29, 30 },
+  { 36, 37, 38 },
   { 33, 34, 35 },
-  { 36, 37, 38 }
+  { 28, 29, 30 },
+  { 25, 26, 27 },
+  { 11, 12, 24 },
+  {  8,  9, 10 },
+  {  5,  6,  7 },
+  {  2,  3,  4 }
 };
 
 Encoder encoders[NUM_ENCODERS] = {
-  Encoder(2,3),
-  Encoder(5,6),
-  Encoder(8,9),
-  Encoder(11,12),
-  Encoder(25,26),
-  Encoder(28,29),
+  Encoder(36,37),
   Encoder(33,34),
-  Encoder(36,37)
+  Encoder(28,29),
+  Encoder(25,26),
+  Encoder(11,12),
+  Encoder(8,9),
+  Encoder(5,6),
+  Encoder(2,3)
 };
 
 long lastEncPos[NUM_ENCODERS] = {0};
