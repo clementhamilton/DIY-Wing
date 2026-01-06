@@ -3,10 +3,10 @@
 ---
 
 ## 🔲 Command Plate
-- [ ] Wire 4 columns
-- [ ] Install matrix diodes (correct orientation)
-- [ ] Wire 8 rows
-- [ ] Continuity test rows and columns
+- [x] Wire 4 columns
+- [x] Install matrix diodes (correct orientation)
+- [x] Wire 8 rows
+- [x] Continuity test rows and columns
 - [ ] Verify no column-to-column shorts
 
 ---
@@ -30,9 +30,9 @@
 ---
 
 ## 🎚️ Fader Plate
-- [ ] Create GND bus
-- [ ] Create 3.3V bus
-- [ ] Wire fader data lines
+- [x] Create GND bus
+- [x] Create 3.3V bus
+- [x] Wire fader data lines
 - [ ] Continuity test each fader
 - [ ] Verify smooth resistance sweep
 
@@ -40,8 +40,8 @@
 
 ## 🎛️ Encoder Plate
 - [ ] Create GND bus
-- [ ] Wire push button data ×8
-- [ ] Wire rotary data A/B ×8 encoders
+- [x] Wire push button data ×8
+- [x] Wire rotary data A/B ×8 encoders
 - [ ] Continuity test all encoder pins
 - [ ] Verify no shorts between A/B channels
 
