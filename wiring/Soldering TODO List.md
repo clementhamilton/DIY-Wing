@@ -39,42 +39,42 @@
 ---
 
 ## 🎛️ Encoder Plate
-- [ ] Create GND bus
+- [x] Create GND bus
 - [x] Wire push button data ×8
 - [x] Wire rotary data A/B ×8 encoders
-- [ ] Continuity test all encoder pins
+- [x] Continuity test all encoder pins
 - [ ] Verify no shorts between A/B channels
 
 ---
 
 ## 💡 Lighting
-- [ ] Install 330Ω resistors ×3 (status LEDs)
+- [x] Install 330Ω resistors ×3 (status LEDs)
 - [ ] Connect LED anode to Teensy 4.0
-- [ ] Connect LED anode to Teensy 4.1
-- [ ] Connect LED cathode to encoder GND bus
-- [ ] Install 330Ω resistor on LED data line
-- [ ] Wire LED data
-- [ ] Wire LED ground
-- [ ] Wire LED 5V
-- [ ] Power test LEDs at low brightness
+- [x] Connect LED anode to Teensy 4.1
+- [x] Connect LED cathode to encoder GND bus
+- [x] Install 330Ω resistor on LED data line
+- [x] Wire LED data
+- [x] Wire LED ground
+- [x] Wire LED 5V
+- [x] Power test LEDs at low brightness
 
 ---
 
 ## 🔌 Power & Data
 ### USB-C (Adafruit Breakout)
-- [ ] GND
-- [ ] VBUS
-- [ ] Data−
-- [ ] Data+
+- [x] GND
+- [x] VBUS
+- [x] Data−
+- [x] Data+
 
 ### USB-C PD
-- [ ] GND
-- [ ] VBUS
+- [x] GND
+- [x] VBUS
 
 ### USB Hub
-- [ ] Connect Teensy 4.0
-- [ ] Connect Teensy 4.1
-- [ ] Connect GND to USB-C PD GND
+- [x] Connect Teensy 4.0
+- [x] Connect Teensy 4.1
+- [x] Connect GND to USB-C PD GND
 
 ---
 
@@ -115,7 +115,7 @@
 - [ ] Install capacitor(s) 100nF–1000µF
 - [ ] UART 0 → MainB [1]
 - [ ] Status LED on pin 13 + resistor
-- [ ] LED strip data on pin 32 + resistor
+- [] LED strip data on pin 32 + resistor
 
 ### Encoders
 - [ ] Pins 2,3,4   → Encoder 8
